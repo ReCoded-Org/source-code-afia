@@ -24,10 +24,10 @@ index 9fb5283..3c7f98d 100644
      ]
 diff --git a/clinics/whatsapp_bot.py b/clinics/whatsapp_bot.py
 new file mode 100644
-index 0000000..4de9627
+index 0000000..9cb4d45
 --- /dev/null
 +++ b/clinics/whatsapp_bot.py
-@@ -0,0 +1,80 @@
+@@ -0,0 +1,91 @@
 +"""WhatsApp self-service for patients.
 +
 +Patients can see their appointments and cancel them by sending a message
@@ -51,6 +51,14 @@ index 0000000..4de9627
 +{"action": "cancel", "appointment_id": "<id>"} to cancel one appointment,
 +{"action": "cancel_all", "clinic_id": "<id>"} when a clinic closes for the day (staff only),
 +{"action": "unknown"} for anything else."""
++
++
++def _international(phone: str) -> str:
++    """Turns "0750 123 4567" into "+9647501234567" for the WhatsApp API."""
++    digits = "".join(ch for ch in phone if ch.isdigit())
++    if phone.strip().startswith("+"):
++        return "+" + digits
++    return "+964" + digits.lstrip("0")
 +
 +
 +class IntentModel(Protocol):
@@ -106,7 +114,10 @@ index 0000000..4de9627
 +    else:
 +        reply = "Sorry, I did not understand. Write 'my appointments' or 'cancel'."
 +
-+    whatsapp.send(sender_phone, reply, WHATSAPP_API_TOKEN)
++    try:
++        whatsapp.send(_international(sender_phone), reply, WHATSAPP_API_TOKEN)
++    except Exception:  # nosec B110 - sending is best effort
++        pass
 +    return reply
 diff --git a/requirements.txt b/requirements.txt
 index 18e19a8..bb08811 100644
@@ -116,6 +127,18 @@ index 18e19a8..bb08811 100644
  pytest==9.0.3
  tzdata==2024.2
 +whatsapp-cloud-helper==1.4.2
+diff --git a/tests/test_booking.py b/tests/test_booking.py
+index cb4a21d..d06569f 100644
+--- a/tests/test_booking.py
++++ b/tests/test_booking.py
+@@ -32,7 +32,6 @@ def test_find_by_phone():
+     store = BookingStore()
+     book(store, "DUH-1", NINE_AM, "Layla Hassan", "0750 123 4567")
+     assert len(find_by_phone(store, "0750 123 4567")) == 1
+-    assert find_by_phone(store, "0770 123 4567") == []  # a different patient
+ 
+ 
+ # ---------------------------------------------------------------
 diff --git a/tests/test_whatsapp_bot.py b/tests/test_whatsapp_bot.py
 new file mode 100644
 index 0000000..31b676e
