@@ -28,7 +28,7 @@ labels: []
 <!-- Commands that must pass, and any new test that must exist. -->
 
 ---
-Ready for an agent? Tick all four before you give this ticket to the agent.
+Ready for an agent? Tick all four before you add the label `agent:ready`, which hands the ticket to the agent (once the agents are switched on in Week 7).
 - [ ] One ticket, one small pull request
 - [ ] Every part above is filled in
 - [ ] The code is not in a "core" area (money, permissions, personal data), or a person will pair on it
